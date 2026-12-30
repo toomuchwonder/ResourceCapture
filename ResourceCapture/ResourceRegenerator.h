@@ -14,6 +14,9 @@ private:
 	static bool IsDialog(HWND hWindow);
 	static const HWND GetControlDialog(HWND hControl);
 
+	static const std::wstring GetAndEscapeWindowText(HWND hWnd);
+	static std::wstring FormatControlId(int id);
+
 	static std::wstring GenerateResourceHeaderForDialog(HWND hDialog, HFONT font, const CSize& characterSize);
 	static std::wstring GenerateResourceFooterForDialog(HWND hDialog);
 	static std::wstring GenerateResourceLineForChildControl(HWND hDialog, HWND hChild, const CSize& characterSize);
@@ -25,6 +28,7 @@ private:
 	static BOOL CALLBACK EnumChildProc(HWND hChild, LPARAM lParam);
 
 	static std::wstring JoinStrings(const std::vector<std::wstring>& strings, const std::wstring& joiner);
+	static void AppendStyles(std::wstringstream& stream, const std::wstring& style, const std::wstring& styleEx);
 
 	static void ExtractStyles(const StylesMap& styleMap, DWORD& style, std::vector<std::wstring>& extractedStyles);
 	static std::wstring ExtractAllStylesAsString(DWORD& style, const std::vector<StylesMap>& styleMaps, const std::vector<StylesMap>& defaultStyleMaps);
