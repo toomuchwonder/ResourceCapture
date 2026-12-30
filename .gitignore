@@ -1,32 +1,83 @@
-# Prerequisites
-*.d
+# ==========================================
+# Visual Studio IDE & User-Specific Files
+# ==========================================
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.VC.db
+*.VC.opendb
+*.VC.VC.opendb
+*.sdf
+*.opensdf
+ipch/
 
-# Compiled Object files
-*.slo
-*.lo
-*.o
+# ==========================================
+# Build Output Directories
+# ==========================================
+[Dd]ebug/
+[Dd]ebugPublic/
+[Rr]elease/
+[Rr]eleases/
+x64/
+x86/
+[Ww][Ii][Nn]32/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+[Bb]uild/
+bld/
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+
+# ==========================================
+# C++ & MFC Compiler / Linker Artifacts
+# ==========================================
+# Object, precompiled header, and dependency files
 *.obj
-
-# Precompiled Headers
-*.gch
+*.o
 *.pch
+*.gch
+*.idb
+*.pdb
+*.ilk
+*.exp
+*.tlog
+*.lastbuildstate
 
-# Compiled Dynamic libraries
+# MFC / Windows Resource Compiler intermediates
+# (Keep .rc and resource.h tracked; ignore compiled outputs)
+*.aps
+*.res
+
+# ==========================================
+# Compiled Binaries & Libraries
+# ==========================================
+*.exe
+*.dll
+*.lib
+*.a
 *.so
 *.dylib
-*.dll
 
-# Fortran module files
-*.mod
-*.smod
+# Exception: Keep pre-built third-party/vendor libraries tracked
+# (Adjust the folder name to match where you store external libs)
+!third_party/**/*.lib
+!third_party/**/*.dll
+!vendor/**/*.lib
+!vendor/**/*.dll
+!libs/**/*.lib
+!libs/**/*.dll
 
-# Compiled Static libraries
-*.lai
-*.la
-*.a
-*.lib
-
-# Executables
-*.exe
-*.out
-*.app
+# ==========================================
+# Package Managers & Windows OS Files
+# ==========================================
+packages/
+vcpkg_installed/
+*.nupkg
+Thumbs.db
+Desktop.ini
+*.tmp
+*.bak
