@@ -23,9 +23,8 @@ const std::wstring ResourceRegenerator::GetAndEscapeWindowText(HWND hWnd)
 	const std::wstring windowText(windowTextBuffer.data(), textLength);
 
 	std::wstring escapedText;
-	for (int index = 0 ; index < textLength; ++index)
+	for (const wchar_t c : windowText)
 	{
-		const wchar_t c = windowText[index];
 		switch (c)
 		{
 		case L'"':  escapedText += L"\"\""; 
@@ -147,6 +146,17 @@ std::wstring ResourceRegenerator::ExtractMaskedStyleAsString(DWORD& style, const
 	}
 
 	return std::wstring();
+}
+
+void ResourceRegenerator::RemoveImpliedDialogExStyles(DWORD style, DWORD& styleEx, const ImpliedStylesMap& rules)
+{
+	for (const auto& [whenStyle, impliedExStyle] : rules)
+	{
+		if ((style & whenStyle) == whenStyle)
+		{
+			styleEx &= ~impliedExStyle;
+		}
+	}
 }
 
 std::wstring ResourceRegenerator::ExtractAllStylesAsString(DWORD& style, const std::vector<StylesMap>& styleMaps, const std::vector<StylesMap>& defaultStyleMaps)
@@ -326,10 +336,10 @@ std::wstring ResourceRegenerator::GenerateResourceLineForButton(HWND hDialog, HW
 
 	DWORD style = GetWindowLong(hChild, GWL_STYLE);
 	const std::wstring typeAsString = ExtractMaskedStyleAsString(style, BS_TYPEMASK, ResourceConstants::ButtonTypes);
-	const std::wstring styleAsString = ExtractAllStylesAsString(style, { ResourceConstants::ButtonStyles, ResourceConstants::CommonWindowStyles }, { ResourceConstants::CommonDefaultWindowStyles });
+	const std::wstring styleAsString = ExtractAllStylesAsString(style, { ResourceConstants::ButtonStyles, ResourceConstants::CommonWindowStyles }, { ResourceConstants::DefaultCommonWindowStyles });
 
 	DWORD styleEx = GetWindowLong(hChild, GWL_EXSTYLE);
-	std::wstring styleExAsString = ExtractAllStylesAsString(styleEx, { ResourceConstants::ExtendedWindowStyles }, { ResourceConstants::ExtendedDefaultWindowStyles });
+	std::wstring styleExAsString = ExtractAllStylesAsString(styleEx, { ResourceConstants::ExtendedWindowStyles }, { ResourceConstants::DefaultExtendedWindowStyles });
 
 	const std::wstring windowText= GetAndEscapeWindowText(hChild);
 
@@ -365,10 +375,10 @@ std::wstring ResourceRegenerator::GenerateResourceLineForEdit(HWND hDialog, HWND
 	stream << L"\tEDITTEXT \tIDC_" << ctrlID << L", " << dlu.left << L", " << dlu.top << L", " << dlu.Width() << L", " << dlu.Height();
 
 	DWORD style = GetWindowLong(hChild, GWL_STYLE);
-	const std::wstring styleAsString = ExtractAllStylesAsString(style, { ResourceConstants::EditStyles, ResourceConstants::CommonWindowStyles }, { ResourceConstants::CommonDefaultWindowStyles });
+	const std::wstring styleAsString = ExtractAllStylesAsString(style, { ResourceConstants::EditStyles, ResourceConstants::CommonWindowStyles }, { ResourceConstants::DefaultCommonWindowStyles });
 
 	DWORD styleEx = GetWindowLong(hChild, GWL_EXSTYLE);
-	std::wstring styleExAsString = ExtractAllStylesAsString(styleEx, { ResourceConstants::ExtendedWindowStyles }, { ResourceConstants::ExtendedDefaultWindowStyles });
+	std::wstring styleExAsString = ExtractAllStylesAsString(styleEx, { ResourceConstants::ExtendedWindowStyles }, { ResourceConstants::DefaultExtendedWindowStyles });
 
 	AppendStyles(stream, styleAsString, styleExAsString);
 
@@ -390,11 +400,11 @@ std::wstring ResourceRegenerator::GenerateResourceLineForStatic(HWND hDialog, HW
 	const std::wstring typeAsString = ExtractMaskedStyleAsString(style, SS_TYPEMASK, ResourceConstants::StaticNamedTypes);
 	const std::wstring ellipsisAsString = ExtractMaskedStyleAsString(style, SS_ELLIPSISMASK, ResourceConstants::StaticEllipsis);
 	const std::wstring controlTypeAsString = ExtractMaskedStyleAsString(style, SS_TYPEMASK, ResourceConstants::StaticControlTypes);
-	const std::wstring styleAsString = ExtractAllStylesAsString(style, { ResourceConstants::StaticStyles, ResourceConstants::CommonWindowStyles }, { ResourceConstants::CommonDefaultWindowStyles });
+	const std::wstring styleAsString = ExtractAllStylesAsString(style, { ResourceConstants::StaticStyles, ResourceConstants::CommonWindowStyles }, { ResourceConstants::DefaultCommonWindowStyles });
 	const std::wstring combinedStyleAsString = JoinStrings({ controlTypeAsString, styleAsString, ellipsisAsString }, ResourceConstants::s_styleCombiner);
 
 	DWORD styleEx = GetWindowLong(hChild, GWL_EXSTYLE);
-	const std::wstring styleExAsString = ExtractAllStylesAsString(styleEx, { ResourceConstants::ExtendedWindowStyles }, { ResourceConstants::ExtendedDefaultWindowStyles });
+	const std::wstring styleExAsString = ExtractAllStylesAsString(styleEx, { ResourceConstants::ExtendedWindowStyles }, { ResourceConstants::DefaultExtendedWindowStyles });
 
 	const CRect dlu = GetRectInDialogUnits(hDialog, hChild, characterSize);
 
@@ -442,10 +452,10 @@ std::wstring ResourceRegenerator::GenerateResourceLineForGenericChildControl(HWN
 	const std::wstring windowText = GetAndEscapeWindowText(hChild);
 
 	DWORD style = GetWindowLong(hChild, GWL_STYLE);
-	const std::wstring styleAsString = ExtractAllStylesAsString(style, { ResourceConstants::CommonWindowStyles }, { ResourceConstants::CommonDefaultWindowStyles });
+	const std::wstring styleAsString = ExtractAllStylesAsString(style, { ResourceConstants::CommonWindowStyles }, { ResourceConstants::DefaultCommonWindowStyles });
 
 	DWORD styleEx = GetWindowLong(hChild, GWL_EXSTYLE);
-	const std::wstring styleExAsString = ExtractAllStylesAsString(styleEx, { ResourceConstants::ExtendedWindowStyles }, { ResourceConstants::ExtendedDefaultWindowStyles });
+	const std::wstring styleExAsString = ExtractAllStylesAsString(styleEx, { ResourceConstants::ExtendedWindowStyles }, { ResourceConstants::DefaultExtendedWindowStyles });
 
 	const CRect dlu = GetRectInDialogUnits(hDialog, hChild, characterSize);
 
@@ -483,10 +493,10 @@ std::wstring ResourceRegenerator::GenerateResourceHeaderForDialog(HWND hDialog, 
 		resourceHeaderSections.push_back(stream.str());
 	}
 
+	// Style
 	{
-		// Style
 		DWORD style = GetWindowLong(hDialog, GWL_STYLE);
-		const std::wstring styleAsString = ExtractAllStylesAsString(style, { ResourceConstants::CommonWindowStyles, ResourceConstants::DialogStyles }, { });
+		const std::wstring styleAsString = ExtractAllStylesAsString(style, { ResourceConstants::CommonWindowStyles, ResourceConstants::DialogStyles }, { ResourceConstants::DefaultDialogStyles });
 
 		std::wstringstream stream;
 		stream << L"STYLE " << styleAsString;
@@ -495,7 +505,9 @@ std::wstring ResourceRegenerator::GenerateResourceHeaderForDialog(HWND hDialog, 
 
 	{
 		// Ex Style
+		const DWORD style = GetWindowLong(hDialog, GWL_STYLE);
 		DWORD styleEx = GetWindowLong(hDialog, GWL_EXSTYLE);
+		RemoveImpliedDialogExStyles(style, styleEx, ResourceConstants::DialogImpliedExStyles);
 		const std::wstring styleExAsString = ExtractAllStylesAsString(styleEx, { ResourceConstants::ExtendedWindowStyles }, { });
 
 		if (!styleExAsString.empty())
@@ -550,15 +562,17 @@ std::wstring ResourceRegenerator::GenerateResourceFooterForDialog(HWND hDialog)
 }
 
 /*
-IDD_ABOUTBOX DIALOGEX 0, 0, 170, 62
+IDD_ABOUTBOX DIALOGEX 0, 0, 275, 75
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
 CAPTION "About ResourceCapture"
 FONT 8, "MS Shell Dlg", 0, 0, 0x1
 BEGIN
 	ICON            IDR_MAINFRAME,IDC_STATIC,14,14,21,20
-	LTEXT           "ResourceCapture, Version 1.0",IDC_STATIC,42,14,114,8,SS_NOPREFIX
-	LTEXT           "Copyright (C) 2026",IDC_STATIC,42,26,114,8
-	DEFPUSHBUTTON   "OK",IDOK,113,41,50,14,WS_GROUP
+	LTEXT           "ResourceCapture, Version 0.1",IDC_STATIC,42,14,220,8,SS_NOPREFIX
+	LTEXT           "Copyright (C) 2027 J Smith",IDC_STATIC,42,26,220,8
+	DEFPUSHBUTTON   "OK",IDOK,218,54,50,14,WS_GROUP
+	CONTROL         "A simply utility for recreating DIALOG resources from Win32 dialogs.",IDC_STATIC,
+					"Static",SS_SIMPLE | WS_GROUP,42,38,220,8
 END
 */
 

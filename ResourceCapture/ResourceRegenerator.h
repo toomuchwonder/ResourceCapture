@@ -34,6 +34,7 @@ private:
 	static std::wstring ExtractAllStylesAsString(DWORD& style, const std::vector<StylesMap>& styleMaps, const std::vector<StylesMap>& defaultStyleMaps);
 	static void HandleDefaultStyles(const StylesMap& styleMap, DWORD& style, std::vector<std::wstring>& extractedStyles);
 	static std::wstring ExtractMaskedStyleAsString(DWORD& style, const DWORD typeMask, const StylesMap& typeMap);
+	static void RemoveImpliedDialogExStyles(DWORD style, DWORD& styleEx, const ImpliedStylesMap& rules);
 
 	static void RenderRemainingStyle(DWORD style, std::vector<std::wstring>& extractedStyles);
 

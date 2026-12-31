@@ -15,7 +15,7 @@ const StylesMap ResourceConstants::CommonWindowStyles = {
 	{ WS_CLIPSIBLINGS, STRINGIFY(WS_CLIPSIBLINGS) },
 	{ WS_CLIPCHILDREN, STRINGIFY(WS_CLIPCHILDREN) },
 	{ WS_MAXIMIZE, STRINGIFY(WS_MAXIMIZE) },
-//	{ WS_CAPTION, STRINGIFY(WS_CAPTION) }, // WS_BORDER | WS_DLGFRAME
+	{ WS_CAPTION, STRINGIFY(WS_CAPTION) }, // WS_BORDER | WS_DLGFRAME
 	{ WS_BORDER, STRINGIFY(WS_BORDER) },
 	{ WS_DLGFRAME, STRINGIFY(WS_DLGFRAME) },
 	{ WS_VSCROLL, STRINGIFY(WS_VSCROLL) },
@@ -28,7 +28,7 @@ const StylesMap ResourceConstants::CommonWindowStyles = {
 	{ WS_MAXIMIZEBOX, STRINGIFY(WS_MAXIMIZEBOX) },
 };
 
-const StylesMap ResourceConstants::CommonDefaultWindowStyles = {
+const StylesMap ResourceConstants::DefaultCommonWindowStyles = {
 	{ WS_CHILD, STRINGIFY(WS_CHILD) },
 	{ WS_VISIBLE, STRINGIFY(WS_VISIBLE) },
 };
@@ -61,7 +61,7 @@ const StylesMap ResourceConstants::ExtendedWindowStyles = {
 	{ WS_EX_NOACTIVATE, STRINGIFY(WS_EX_NOACTIVATE) },
 };
 
-const StylesMap ResourceConstants::ExtendedDefaultWindowStyles = {
+const StylesMap ResourceConstants::DefaultExtendedWindowStyles = {
 	{ WS_EX_NOPARENTNOTIFY, STRINGIFY(WS_EX_NOPARENTNOTIFY) }
 };
 
@@ -80,6 +80,19 @@ const StylesMap ResourceConstants::DialogStyles = {
 	{ DS_CENTER, STRINGIFY(DS_CENTER) },
 	{ DS_CENTERMOUSE, STRINGIFY(DS_CENTERMOUSE) },
 	{ DS_CONTEXTHELP, STRINGIFY(DS_CONTEXTHELP) },
+};
+
+const StylesMap ResourceConstants::DefaultDialogStyles = {
+	{ WS_VISIBLE, STRINGIFY(WS_VISIBLE) },
+	{ DS_3DLOOK, STRINGIFY(DS_3DLOOK) },
+	{ WS_CLIPSIBLINGS, STRINGIFY(WS_CLIPSIBLINGS) },
+};
+
+const ImpliedStylesMap ResourceConstants::DialogImpliedExStyles = {
+	{ DS_MODALFRAME,                WS_EX_DLGMODALFRAME | WS_EX_WINDOWEDGE },
+	{ DS_CONTROL,                   WS_EX_CONTROLPARENT },
+	{ DS_CONTEXTHELP,               WS_EX_CONTEXTHELP },
+	{ WS_DLGFRAME | WS_THICKFRAME,  WS_EX_WINDOWEDGE },
 };
 
 const StylesMap ResourceConstants::StaticNamedTypes = {
