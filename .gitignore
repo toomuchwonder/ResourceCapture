@@ -12,6 +12,7 @@
 *.sdf
 *.opensdf
 ipch/
+enc_temp_folder/
 
 # ==========================================
 # Build Output Directories
