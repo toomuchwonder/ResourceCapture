@@ -2,6 +2,7 @@
 #include "ResourceRegenerator.h"
 #include "ResourceConstants.h"
 #include <functional>
+#include <iomanip>
 #include <map>
 #include <sstream>
 
@@ -45,6 +46,13 @@ const std::wstring ResourceRegenerator::GetAndEscapeWindowText(HWND hWnd)
 	return escapedText;
 }
 
+const std::wstring ResourceRegenerator::GetControlClass(HWND hWnd)
+{
+	wchar_t className[256]{};
+	GetClassNameW(hWnd, className, 256);
+	return std::wstring(className);
+}
+
 std::wstring ResourceRegenerator::FormatControlId(int id)
 {
 	switch (id)
@@ -57,7 +65,7 @@ std::wstring ResourceRegenerator::FormatControlId(int id)
 	case IDCANCEL:
 		return L"IDCANCEL";
 	default:
-		return std::to_wstring(id);
+		return L"IDC_" + std::to_wstring(id);
 	}
 }
 
@@ -80,15 +88,39 @@ std::wstring ResourceRegenerator::JoinStrings(const std::vector<std::wstring>& s
 	return joined;
 }
 
+void ResourceRegenerator::WriteAndIndentControlElement(std::wstringstream& stream, const std::wstring& element)
+{
+	stream << L"    " << std::left << std::setw(16) << element;
+}
+
+void ResourceRegenerator::WriteElement(std::wstringstream& stream, const std::wstring& element, bool addComma/* = true*/)
+{
+	stream << element;
+	if (addComma)
+	{
+		stream << L",";
+	}
+}
+
+void ResourceRegenerator::WriteQuotedElement(std::wstringstream& stream, const std::wstring& element)
+{
+	WriteElement(stream, L"\"" + element + L"\"");
+}
+
+void ResourceRegenerator::WriteSizeElement(std::wstringstream& stream, const CRect& element, bool addComma/* = true*/)
+{
+	WriteElement(stream, std::to_wstring(element.left) + L"," + std::to_wstring(element.top) + L"," + std::to_wstring(element.Width()) + L"," + std::to_wstring(element.Height()), addComma);
+}
+
 void ResourceRegenerator::AppendStyles(std::wstringstream& stream, const std::wstring& style, const std::wstring& styleEx)
 {
 	if (!style.empty() || !styleEx.empty())
 	{
-		stream << L", " << (style.empty() ? L"0" : style);
+		stream << L"," << (style.empty() ? L"0" : style);
 	}
 	if (!styleEx.empty())
 	{
-		stream << L", " << styleEx;
+		stream << L"," << styleEx;
 	}
 }
 
@@ -302,8 +334,7 @@ BOOL CALLBACK ResourceRegenerator::EnumChildProc(HWND hChild, LPARAM lParam)
 
 std::wstring ResourceRegenerator::GenerateResourceLineForChildControl(HWND hDialog, HWND hChild, const CSize& characterSize)
 {
-	wchar_t className[256]{};
-	GetClassNameW(hChild, className, 256);
+	const std::wstring className = GetControlClass(hChild);
 
 	if (ResourceConstants::s_buttonClass == className)
 	{
@@ -325,7 +356,7 @@ std::wstring ResourceRegenerator::GenerateResourceLineForChildControl(HWND hDial
 
 std::wstring ResourceRegenerator::GenerateResourceLineForButton(HWND hDialog, HWND hChild, const CSize& characterSize)
 {
-	//buttonClass controlText, id
+	// Sample button resource lines
 	// DEFPUSHBUTTON   "OK",IDOK,113,41,50,14,WS_GROUP
     // DEFPUSHBUTTON   "OK",IDOK,374,207,50,14
     // PUSHBUTTON      "Cancel",IDCANCEL,432,207,50,14
@@ -346,19 +377,25 @@ std::wstring ResourceRegenerator::GenerateResourceLineForButton(HWND hDialog, HW
 	std::wstringstream stream;
 	if (!typeAsString.empty())
 	{
-		stream << L"\t" << typeAsString << L"\t\"" << windowText << L"\", " << FormatControlId(ctrlID) << L", " << dlu.left << L", " << dlu.top << L", " << dlu.Width() << L", " << dlu.Height();
+		WriteAndIndentControlElement(stream, typeAsString);
+		WriteQuotedElement(stream, windowText);
+		WriteElement(stream, FormatControlId(ctrlID));
+		WriteSizeElement(stream, dlu, false);
 		AppendStyles(stream, styleAsString, styleExAsString);
 	}
 	else
 	{
-		wchar_t className[256]{};
-		GetClassNameW(hChild, className, 256);
+		const std::wstring className = GetControlClass(hChild);
 
-		stream << L"\tCONTROL\t\"" << windowText << L"\", " << FormatControlId(ctrlID) << L", \"" << className << L"\", " << (styleAsString.empty() ? L"0" : styleAsString) << L", " << dlu.left << L", " << dlu.top << L", " << dlu.Width() << L", " << dlu.Height();
-
+		WriteAndIndentControlElement(stream, L"CONTROL");
+		WriteQuotedElement(stream, windowText);
+		WriteElement(stream, FormatControlId(ctrlID));
+		WriteQuotedElement(stream, className);
+		WriteElement(stream, styleAsString.empty() ? L"0" : styleAsString);
+		WriteSizeElement(stream, dlu, !styleExAsString.empty());
 		if (!styleExAsString.empty())
 		{
-			stream << L", " << styleExAsString;
+			WriteElement(stream, styleExAsString, false);
 		}
 	}
 
@@ -367,12 +404,10 @@ std::wstring ResourceRegenerator::GenerateResourceLineForButton(HWND hDialog, HW
 
 std::wstring ResourceRegenerator::GenerateResourceLineForEdit(HWND hDialog, HWND hChild, const CSize& characterSize)
 {
+	// Sample EDITTEXT resource line
 	// EDITTEXT         IDC_RESOURCEOUTPUT, 7, 49, 475, 153, ES_MULTILINE | ES_AUTOHSCROLL | ES_READONLY | WS_VSCROLL | WS_HSCROLL
 	int ctrlID = GetDlgCtrlID(hChild);
 	const CRect dlu = GetRectInDialogUnits(hDialog, hChild, characterSize);
-
-	std::wstringstream stream;
-	stream << L"\tEDITTEXT \tIDC_" << ctrlID << L", " << dlu.left << L", " << dlu.top << L", " << dlu.Width() << L", " << dlu.Height();
 
 	DWORD style = GetWindowLong(hChild, GWL_STYLE);
 	const std::wstring styleAsString = ExtractAllStylesAsString(style, { ResourceConstants::EditStyles, ResourceConstants::CommonWindowStyles }, { ResourceConstants::DefaultCommonWindowStyles });
@@ -380,6 +415,10 @@ std::wstring ResourceRegenerator::GenerateResourceLineForEdit(HWND hDialog, HWND
 	DWORD styleEx = GetWindowLong(hChild, GWL_EXSTYLE);
 	std::wstring styleExAsString = ExtractAllStylesAsString(styleEx, { ResourceConstants::ExtendedWindowStyles }, { ResourceConstants::DefaultExtendedWindowStyles });
 
+	std::wstringstream stream;
+	WriteAndIndentControlElement(stream, L"tEDITTEXT");
+	WriteElement(stream, FormatControlId(ctrlID));
+	WriteSizeElement(stream, dlu, false);
 	AppendStyles(stream, styleAsString, styleExAsString);
 
 	return stream.str();
@@ -387,6 +426,7 @@ std::wstring ResourceRegenerator::GenerateResourceLineForEdit(HWND hDialog, HWND
 
 std::wstring ResourceRegenerator::GenerateResourceLineForStatic(HWND hDialog, HWND hChild, const CSize& characterSize)
 {
+	// Sample ICON resource lines
 	// ICON            IDR_MAINFRAME,IDC_STATIC,14,14,21,20
 	// LTEXT           "ResourceCapture, Version 1.0",IDC_STATIC,42,14,114,8,SS_NOPREFIX
 	// LTEXT           "Copyright (C) 2026",IDC_STATIC,42,26,114,8
@@ -411,9 +451,12 @@ std::wstring ResourceRegenerator::GenerateResourceLineForStatic(HWND hDialog, HW
 	std::wstringstream stream;
 	if (isIcon)
 	{
-		// TODO: This is a bit of a hack, but we don't have the resource ID for the icon
+		// TODO: This is a hack, we don't have the resource ID for the icon so substitute 0
 		int iconResourceID = 0;
-		stream << L"\t" << typeAsString << L"\t" << iconResourceID << L", " << FormatControlId(ctrlID) << L", " << dlu.left << L", " << dlu.top << L", " << dlu.Width() << L", " << dlu.Height();
+		WriteAndIndentControlElement(stream, typeAsString);
+		WriteElement(stream, std::to_wstring(iconResourceID));
+		WriteElement(stream, FormatControlId(ctrlID));
+		WriteSizeElement(stream, dlu, false);
 		AppendStyles(stream, combinedStyleAsString, styleExAsString);
 	}
 	else
@@ -422,19 +465,25 @@ std::wstring ResourceRegenerator::GenerateResourceLineForStatic(HWND hDialog, HW
 
 		if (!typeAsString.empty())
 		{
-			stream << L"\t" << typeAsString << L"\t\"" << windowText << L"\", " << FormatControlId(ctrlID) << L", " << dlu.left << L", " << dlu.top << L", " << dlu.Width() << L", " << dlu.Height();
+			WriteAndIndentControlElement(stream, typeAsString);
+			WriteQuotedElement(stream, windowText);
+			WriteElement(stream, FormatControlId(ctrlID));
+			WriteSizeElement(stream, dlu, false);
 			AppendStyles(stream, combinedStyleAsString, styleExAsString);	
 		}
 		else
 		{
-			wchar_t className[256]{};
-			GetClassNameW(hChild, className, 256);
+			const std::wstring className = GetControlClass(hChild);
 
-			stream << L"\tCONTROL\t\"" << windowText << L"\", " << FormatControlId(ctrlID) << L", \"" << className << L"\", " << (combinedStyleAsString.empty() ? L"0" : combinedStyleAsString) << L", " << dlu.left << L", " << dlu.top << L", " << dlu.Width() << L", " << dlu.Height();
-
+			WriteAndIndentControlElement(stream, L"CONTROL");
+			WriteQuotedElement(stream, windowText);
+			WriteElement(stream, FormatControlId(ctrlID));
+			WriteQuotedElement(stream, className);
+			WriteElement(stream, combinedStyleAsString.empty() ? L"0" : combinedStyleAsString);
+			WriteSizeElement(stream, dlu, !styleExAsString.empty());
 			if (!styleExAsString.empty())
 			{
-				stream << L", " << styleExAsString;
+				WriteElement(stream, styleExAsString, false);
 			}
 		}
 	}
@@ -446,9 +495,7 @@ std::wstring ResourceRegenerator::GenerateResourceLineForGenericChildControl(HWN
 { 
 	int ctrlID = GetDlgCtrlID(hChild);
 
-	wchar_t className[256] { };
-	GetClassNameW(hChild, className, 256);
-
+	const std::wstring className = GetControlClass(hChild);
 	const std::wstring windowText = GetAndEscapeWindowText(hChild);
 
 	DWORD style = GetWindowLong(hChild, GWL_STYLE);
@@ -460,11 +507,17 @@ std::wstring ResourceRegenerator::GenerateResourceLineForGenericChildControl(HWN
 	const CRect dlu = GetRectInDialogUnits(hDialog, hChild, characterSize);
 
 	std::wstringstream stream;
-	stream << L"\tCONTROL\t\"" << windowText << L"\", " << FormatControlId(ctrlID) << L", \"" << className << L"\", " << (styleAsString.empty() ? L"0" : styleAsString) << L", " << dlu.left << L", " << dlu.top << L", " << dlu.Width() << L", " << dlu.Height();
+	WriteAndIndentControlElement(stream, L"CONTROL");
+	WriteQuotedElement(stream, windowText);
+	WriteElement(stream, FormatControlId(ctrlID));
+	WriteQuotedElement(stream, className);
+	WriteElement(stream, styleAsString.empty() ? L"0" : styleAsString);
+	WriteSizeElement(stream, dlu, !styleExAsString.empty());
 	if (!styleExAsString.empty())
 	{
-		stream << L", " << styleExAsString;
+		WriteElement(stream, styleExAsString, false);
 	}
+
 	return stream.str();
 }
 
@@ -481,15 +534,6 @@ std::wstring ResourceRegenerator::GenerateResourceHeaderForDialog(HWND hDialog, 
 
 		std::wstringstream stream;
 		stream << L"IDD_XXXXXX DIALOGEX 0, 0, " << dlus.cx << L", " << dlus.cy;
-		resourceHeaderSections.push_back(stream.str());
-	}
-
-	{
-		// Caption
-		const std::wstring windowText = GetAndEscapeWindowText(hDialog);
-
-		std::wstringstream stream;
-		stream << L"CAPTION \"" << windowText << "\"";
 		resourceHeaderSections.push_back(stream.str());
 	}
 
@@ -516,6 +560,15 @@ std::wstring ResourceRegenerator::GenerateResourceHeaderForDialog(HWND hDialog, 
 			stream << L"EXSTYLE " << styleExAsString;
 			resourceHeaderSections.push_back(stream.str());
 		}
+	}
+
+	{
+		// Caption
+		const std::wstring windowText = GetAndEscapeWindowText(hDialog);
+
+		std::wstringstream stream;
+		stream << L"CAPTION \"" << windowText << "\"";
+		resourceHeaderSections.push_back(stream.str());
 	}
 
 	// Font
@@ -561,20 +614,6 @@ std::wstring ResourceRegenerator::GenerateResourceFooterForDialog(HWND hDialog)
 	return L"END";
 }
 
-/*
-IDD_ABOUTBOX DIALOGEX 0, 0, 275, 75
-STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "About ResourceCapture"
-FONT 8, "MS Shell Dlg", 0, 0, 0x1
-BEGIN
-	ICON            IDR_MAINFRAME,IDC_STATIC,14,14,21,20
-	LTEXT           "ResourceCapture, Version 0.1",IDC_STATIC,42,14,220,8,SS_NOPREFIX
-	LTEXT           "Copyright (C) 2027 J Smith",IDC_STATIC,42,26,220,8
-	DEFPUSHBUTTON   "OK",IDOK,218,54,50,14,WS_GROUP
-	CONTROL         "A simply utility for recreating DIALOG resources from Win32 dialogs.",IDC_STATIC,
-					"Static",SS_SIMPLE | WS_GROUP,42,38,220,8
-END
-*/
 
 std::wstring ResourceRegenerator::GenerateResourceFromHwnd(HWND hWnd)
 {
